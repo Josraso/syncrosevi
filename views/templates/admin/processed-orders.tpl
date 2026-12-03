@@ -79,6 +79,13 @@
                         </thead>
                         <tbody>
                         </tbody>
+                        <tfoot id="orders-sum" style="display: none;">
+                            <tr class="active">
+                                <td colspan="7" class="text-right"><strong id="orders-sum-label">Suma de importes</strong></td>
+                                <td style="white-space:nowrap"><strong id="orders-sum-total"></strong></td>
+                                <td colspan="2"><small class="text-muted" id="orders-sum-page"></small></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 

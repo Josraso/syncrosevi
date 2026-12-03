@@ -605,9 +605,24 @@ class AdminSyncroseviController extends ModuleAdminController
                  WHERE ' . $where
             );
 
+            // Suma de los importes de todos los pedidos con los filtros aplicados (no solo la página)
+            $sumTotal = (float) $db->getValue(
+                'SELECT SUM(x.total_paid) FROM (
+                    SELECT o.id_order, MAX(o.total_paid_tax_incl) AS total_paid
+                    FROM `' . _DB_PREFIX_ . 'syncrosevi_order_tracking` ot
+                    JOIN `' . _DB_PREFIX_ . 'syncrosevi_child_shops` cs ON ot.id_child_shop = cs.id_child_shop
+                    JOIN `' . _DB_PREFIX_ . 'orders` o ON ot.id_mother_order = o.id_order
+                    JOIN `' . _DB_PREFIX_ . 'customer` c ON o.id_customer = c.id_customer
+                    WHERE ' . $where . '
+                    GROUP BY o.id_order
+                 ) x'
+            );
+
             $orders = $db->executeS($this->getProcessedSelect($where) . ' LIMIT ' . (($page - 1) * $limit) . ', ' . $limit);
 
+            $pageTotal = 0.0;
             foreach ($orders as &$order) {
+                $pageTotal += (float) $order['total_paid'];
                 $order['order_url'] = $this->getOrderAdminUrl($order['id_mother_order']);
                 $order['total_paid'] = number_format((float) $order['total_paid'], 2, ',', '.');
                 $order['total_products'] = (int) $order['total_products'];
@@ -622,7 +637,13 @@ class AdminSyncroseviController extends ModuleAdminController
             // Lotes que no crearon pedido madre (ninguna referencia coincidía): solo en la primera página
             $orphans = $page === 1 ? $this->getOrphanBatches() : array();
 
-            $this->ajaxResponse(true, 'success', array('orders' => $orders, 'total' => $total, 'orphans' => $orphans));
+            $this->ajaxResponse(true, 'success', array(
+                'orders' => $orders,
+                'total' => $total,
+                'orphans' => $orphans,
+                'sum_total' => number_format($sumTotal, 2, ',', '.'),
+                'sum_page' => number_format($pageTotal, 2, ',', '.'),
+            ));
         } catch (Exception $e) {
             $this->ajaxResponse(false, $e->getMessage());
         }
@@ -985,7 +1006,9 @@ class AdminSyncroseviController extends ModuleAdminController
         ), ';');
 
         $db = Db::getInstance();
+        $sumTotal = 0.0;
         foreach ((array) $orders as $order) {
+            $sumTotal += (float) $order['total_paid'];
             $lines = (array) $db->executeS(
                 'SELECT l.product_reference, l.product_name, l.quantity, l.id_original_order
                  FROM `' . _DB_PREFIX_ . 'syncrosevi_order_lines` l
@@ -1008,6 +1031,15 @@ class AdminSyncroseviController extends ModuleAdminController
                 (int) $order['missing_count'],
                 (int) $order['missing_qty'],
                 $this->missingCsv($missing),
+            ), ';');
+        }
+
+        // Suma de importes de los pedidos exportados
+        if ($orders) {
+            fputcsv($output, array(
+                '', 'SUMA DE IMPORTES', '', '', '', '', '', '',
+                number_format($sumTotal, 2, ',', '.'),
+                count($orders) . ' pedidos', '', '', '',
             ), ';');
         }
 

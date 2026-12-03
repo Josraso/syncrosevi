@@ -1,5 +1,9 @@
 # Changelog — SyncroSevi
 
+## 1.4.4 — 2026-12-03
+- Pedidos procesados: debajo de la tabla sale la suma de los importes de todos los pedidos que cumplen los filtros (tienda, fechas, búsqueda…), no solo los de la página. Si hay varias páginas, también la suma de la página que estás viendo.
+- El CSV exportado lleva al final una fila con la suma de importes.
+
 ## 1.4.3 — 2026-11-27
 - Vuelven a saltar solos los crons de la noche. Desde la 1.4.2, traer pedidos (`sync`) y consolidar (`process`) compartían el mismo bloqueo: si los dos crons saltaban a la vez, el segundo veía «ya hay una en marcha» y no hacía nada. Al lanzarlos a mano de uno en uno sí funcionaban.
 - Ahora cada uno tiene su propio bloqueo: pueden ir a la vez, como antes de la 1.4.2, y lo único que se evita es que vayan dos pasadas de la misma acción a la vez.

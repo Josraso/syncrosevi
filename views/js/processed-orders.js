@@ -114,6 +114,7 @@ var ProcessedOrders = {
                 if (response.success && response.orders) {
                     self.renderOrdersTable(response.orders);
                     self.updatePagination(response.total || response.orders.length);
+                    self.renderSum(response);
                     self.renderOrphans(response.orphans || []);
                     self.updateStats(response.stats);
                 } else {
@@ -180,6 +181,23 @@ var ProcessedOrders = {
         $('#orders-table-container').show();
     },
     
+    /** Suma de los importes de todos los pedidos con los filtros aplicados (y de la página, si hay varias) */
+    renderSum: function(response) {
+        var total = parseInt(response.total, 10) || 0;
+        if (!total || typeof response.sum_total === 'undefined') {
+            $('#orders-sum').hide();
+            return;
+        }
+        $('#orders-sum-label').text('Suma de importes (' + total + (total === 1 ? ' pedido' : ' pedidos') + ')');
+        $('#orders-sum-total').text(response.sum_total + '€');
+        if (total > this.ordersPerPage && response.sum_page) {
+            $('#orders-sum-page').text('Esta página: ' + response.sum_page + '€');
+        } else {
+            $('#orders-sum-page').text('');
+        }
+        $('#orders-sum').show();
+    },
+
     /** Pedidos de la hija: los primeros números y «+N» si hay más */
     idsCell: function(ids, count) {
         ids = ids || [];
